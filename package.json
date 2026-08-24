@@ -4,16 +4,21 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "tauri": "tauri",
-    "dev:tauri": "tauri dev",
-    "build": "tsc -b && vite build",
-    "build:tauri": "tauri build",
-    "lint": "oxlint",
+    "dev": "set PATH=.tools\\node;%PATH% && vite",
+    "tauri": ".tools\\node\\node.exe node_modules\\@tauri-apps\\cli\\tauri.js",
+    "dev:tauri": ".tools\\node\\node.exe node_modules\\@tauri-apps\\cli\\tauri.js dev",
+    "build": "set PATH=.tools\\node;%PATH% && tsc -b && vite build",
+    "build:tauri": ".tools\\node\\node.exe node_modules\\@tauri-apps\\cli\\tauri.js build",
+    "lint": "set PATH=.tools\\node;%PATH% && oxlint",
     "preview": "vite preview"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.11.1",
+    "@tauri-apps/plugin-dialog": "^2.7.2",
+    "@tauri-apps/plugin-fs": "^2.5.1",
+    "hwp.js": "^0.0.3",
+    "marked": "^18.0.10",
+    "pdfjs-dist": "^6.2.108",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },

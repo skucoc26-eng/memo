@@ -2,12 +2,12 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "COC Note",
   "version": "0.1.0",
-  "identifier": "com.cocnote.app",
+  "identifier": "com.cocnote.desktop",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
-    "beforeDevCommand": "npm run dev",
-    "beforeBuildCommand": "npm run build"
+    "beforeDevCommand": "set PATH=.tools\\node;%PATH% && .tools\\node\\npm.cmd run dev",
+    "beforeBuildCommand": "set PATH=.tools\\node;%PATH% && .tools\\node\\npm.cmd run build"
   },
   "app": {
     "windows": [
