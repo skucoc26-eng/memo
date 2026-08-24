@@ -1,11 +1,14 @@
 {
-  "name": "scaffold",
+  "name": "coc-note",
   "private": true,
   "version": "0.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "tauri": "tauri",
+    "dev:tauri": "tauri dev",
     "build": "tsc -b && vite build",
+    "build:tauri": "tauri build",
     "lint": "oxlint",
     "preview": "vite preview"
   },

@@ -1,4 +1,34 @@
-# React + TypeScript + Vite
+# COC Note
+
+Tauri 2 + React + TypeScript + Vite 기반의 데스크톱 노트 앱입니다.
+
+## 개발 환경
+
+- Node.js 22+
+- Rust stable (MSVC toolchain)
+- Windows WebView2
+
+## 실행
+
+```powershell
+npm install
+npm run dev:tauri
+```
+
+## 검증 및 빌드
+
+```powershell
+npm run build
+npm run build:tauri
+```
+
+생성된 Windows 설치 파일은 `src-tauri/target/release/bundle` 아래에 있습니다.
+
+## 구조
+
+- `src/`: React 프론트엔드
+- `src-tauri/`: Rust/Tauri 백엔드
+- `기획.md`: 제품 요구사항 정의서# React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
