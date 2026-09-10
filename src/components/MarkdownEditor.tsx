@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { NotionLiveCanvas } from "./NotionLiveCanvas";
 
 interface MarkdownEditorProps {
@@ -32,27 +32,6 @@ export function MarkdownEditor({
   fontSize,
 }: MarkdownEditorProps) {
   const [isRawMode, setIsRawMode] = useState(false);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey) {
-        if (e.key.toLowerCase() === "s") {
-          e.preventDefault();
-          onSave();
-        } else if (e.key.toLowerCase() === "e") {
-          e.preventDefault();
-          if (onQuickExport) {
-            onQuickExport(saveFormat);
-          } else if (onExportNote) {
-            onExportNote();
-          }
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onSave, onExportNote, onQuickExport, saveFormat]);
 
   return (
     <section className="editor-pane">

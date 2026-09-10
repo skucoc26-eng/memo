@@ -407,7 +407,11 @@ export default function MultiTabWorkspace() {
           setIsTemplateOpen((v) => !v);
         } else if (e.key.toLowerCase() === "e") {
           e.preventDefault();
-          setIsExportOpen(true);
+          if (e.shiftKey) {
+            setIsExportOpen(true);
+          } else {
+            void handleExportByFormat();
+          }
         } else if (e.key.toLowerCase() === "s") {
           e.preventDefault();
           handleSaveNote();
@@ -426,6 +430,7 @@ export default function MultiTabWorkspace() {
     handleCloseTab,
     handleInsertPagePin,
     handleSaveNote,
+    handleExportByFormat,
   ]);
 
   const handleImportFile = (file?: File) => {
