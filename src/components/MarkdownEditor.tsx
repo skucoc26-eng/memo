@@ -20,6 +20,8 @@ export function MarkdownEditor({
   note,
   onChangeNote,
   onSave,
+  saveFormat,
+  onChangeSaveFormat,
   activePdfPage,
   onInsertPagePin,
   onOpenTemplates,
@@ -119,6 +121,28 @@ export function MarkdownEditor({
             💻 마크다운 소스
           </button>
         </div>
+
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <label style={{ fontSize: "12px", opacity: 0.8 }}>저장 포맷:</label>
+          <select
+            value={saveFormat}
+            onChange={(e) => onChangeSaveFormat(e.target.value as "md" | "txt" | "json")}
+            style={{
+              padding: "3px 8px",
+              borderRadius: "4px",
+              fontSize: "12px",
+              border: "1px solid rgba(128, 128, 128, 0.3)",
+              background: "inherit",
+              color: "inherit",
+              cursor: "pointer",
+            }}
+          >
+            <option value="md">Markdown (.md)</option>
+            <option value="txt">Text (.txt)</option>
+            <option value="json">JSON (.json)</option>
+          </select>
+        </div>
+
         <span className="toolbar-hint">단축키: <b>/</b> 명령어 | <b>Ctrl+N</b> 새노트 | <b>Ctrl+K</b> 검색</span>
       </div>
 

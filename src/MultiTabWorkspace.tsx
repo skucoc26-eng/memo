@@ -20,6 +20,15 @@ import { TemplateModal } from "./components/TemplateModal";
 import { SettingsModal, type AppSettings } from "./components/SettingsModal";
 import { ExportModal } from "./components/ExportModal";
 
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
 export default function MultiTabWorkspace() {
   const [tabs, setTabs] = useState<Tab[]>([]);
   const [library, setLibrary] = useState<Tab[]>([]);
@@ -125,10 +134,20 @@ export default function MultiTabWorkspace() {
       setPaths(validPaths);
     } catch (err) {
       console.warn("로컬 스토리지 초기화 실패:", err);
-      localStorage.removeItem("coc-note-library");
-      localStorage.removeItem("coc-note-tabs");
-      localStorage.removeItem("coc-note-notes");
-      localStorage.removeItem("coc-note-paths");
+      try {
+        const backup = {
+          rawTabs: localStorage.getItem("coc-note-tabs"),
+          rawLibrary: localStorage.getItem("coc-note-library"),
+          rawNotes: localStorage.getItem("coc-note-notes"),
+          rawPaths: localStorage.getItem("coc-note-paths"),
+        };
+        localStorage.setItem(
+          `coc-note-corrupted-backup-${Date.now()}`,
+          JSON.stringify(backup),
+        );
+      } catch {
+        // 백업 시도 실패 무시
+      }
       setTabs([]);
       setLibrary([]);
       setActiveId(null);
@@ -144,10 +163,18 @@ export default function MultiTabWorkspace() {
     );
   }, [library]);
 
-  // 앱 내부 저장소 자동 동기화 (외부 파일 저장 대신 내부 스토리지에 안전 저장)
+  // 앱 내부 저장소 자동 동기화 (autoSaveMs 디바운스 적용)
   useEffect(() => {
-    localStorage.setItem("coc-note-notes", JSON.stringify(notes));
-  }, [notes]);
+    const timer = setTimeout(() => {
+      try {
+        localStorage.setItem("coc-note-notes", JSON.stringify(notes));
+      } catch (err) {
+        console.error("노트 자동 저장 실패:", err);
+      }
+    }, settings.autoSaveMs || 700);
+
+    return () => clearTimeout(timer);
+  }, [notes, settings.autoSaveMs]);
 
   useEffect(() => {
     localStorage.setItem("coc-note-paths", JSON.stringify(paths));
@@ -170,20 +197,29 @@ export default function MultiTabWorkspace() {
     setActiveId(tab.id);
   };
 
-  const handleCreateNewTab = useCallback(() => {
-    const newCount =
-      tabs.filter((t) => t.name.startsWith("새 노트")).length + 1;
-    const newTab: Tab = {
-      id: `new-note-${Date.now()}`,
-      name: `새 노트 ${newCount}.md`,
-      type: "MD",
-      page: 1,
-      pages: 1,
-      scale: 1.35,
-      accent: "yellow",
-    };
-    addTab(newTab, `# 새 강의 노트 ${newCount}\n\n여기에 노션 스타일로 필기를 작성해 보세요!`);
-  }, [tabs]);
+  const handleCreateNewTab = useCallback(
+    (initialContent?: string | React.MouseEvent) => {
+      const newCount =
+        tabs.filter((t) => t.name.startsWith("새 노트")).length + 1;
+      const newId = `new-note-${Date.now()}`;
+      const newTab: Tab = {
+        id: newId,
+        name: `새 노트 ${newCount}.md`,
+        type: "MD",
+        page: 1,
+        pages: 1,
+        scale: 1.35,
+        accent: "yellow",
+      };
+      const content =
+        typeof initialContent === "string"
+          ? initialContent
+          : `# 새 강의 노트 ${newCount}\n\n여기에 노션 스타일로 필기를 작성해 보세요!`;
+      addTab(newTab, content);
+      return newId;
+    },
+    [tabs],
+  );
 
   const handleCloseTab = useCallback((id: string) => {
     setTabs((current) => {
@@ -259,12 +295,16 @@ export default function MultiTabWorkspace() {
     const doc = iframe.contentWindow?.document;
     if (!doc) return;
 
+    const safeTitle = escapeHtml(active.name);
+    const safeContent = escapeHtml(currentNote).replace(/\n/g, "<br/>");
+    const safeDate = escapeHtml(new Date().toLocaleDateString());
+
     doc.open();
     doc.write(`
       <!DOCTYPE html>
       <html>
         <head>
-          <title>${active.name} - COC Note Export</title>
+          <title>${safeTitle} - COC Note Export</title>
           <style>
             body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; padding: 40px; color: #111; line-height: 1.8; max-width: 800px; margin: 0 auto; }
             h1 { font-size: 26px; border-bottom: 2px solid #ff6b57; padding-bottom: 8px; color: #111; }
@@ -276,9 +316,9 @@ export default function MultiTabWorkspace() {
           </style>
         </head>
         <body>
-          <div class="meta">COC Note Export • ${new Date().toLocaleDateString()}</div>
-          <h2>${active.name}</h2>
-          <div>${currentNote.replace(/\n/g, "<br/>")}</div>
+          <div class="meta">COC Note Export • ${safeDate}</div>
+          <h2>${safeTitle}</h2>
+          <div>${safeContent}</div>
         </body>
       </html>
     `);
@@ -289,6 +329,31 @@ export default function MultiTabWorkspace() {
       iframe.contentWindow?.print();
     }, 150);
   }, [active, notes]);
+
+  // 외부 파일 내보내기 4: JSON (.json) 파일로 저장
+  const handleExportJson = async () => {
+    if (!active) return;
+    const exportPath = await save({
+      defaultPath: active.name.replace(/\.[^.]+$/, ".json"),
+      filters: [{ name: "JSON Data File", extensions: ["json"] }],
+    });
+    if (exportPath) {
+      const exportData = {
+        version: "1.0",
+        exportedAt: new Date().toISOString(),
+        document: {
+          id: active.id,
+          name: active.name,
+          type: active.type,
+          page: active.page,
+          pages: active.pages,
+        },
+        content: notes[active.id] ?? "",
+      };
+      await writeTextFile(exportPath, JSON.stringify(exportData, null, 2));
+      alert("JSON 데이터 파일로 내보내기가 완료되었습니다!");
+    }
+  };
 
   const handleDocScroll = (e: React.UIEvent<HTMLDivElement>) => {
     if (!settings.syncScroll || isSyncingScrollRef.current) return;
@@ -502,10 +567,7 @@ export default function MultiTabWorkspace() {
 
   const handleApplyTemplate = (tmplContent: string) => {
     if (!active) {
-      handleCreateNewTab();
-      setTimeout(() => {
-        setNotes((current) => ({ ...current, [activeId ?? ""]: tmplContent }));
-      }, 50);
+      handleCreateNewTab(tmplContent);
       return;
     }
     setNotes((current) => ({
@@ -592,7 +654,7 @@ export default function MultiTabWorkspace() {
             <button
               className="tab add-tab-btn"
               type="button"
-              onClick={handleCreateNewTab}
+              onClick={() => handleCreateNewTab()}
               title="새 마크다운 노트 추가 (Ctrl+N)"
             >
               ＋ 새 탭
@@ -770,6 +832,7 @@ export default function MultiTabWorkspace() {
         onExportMd={handleExportMd}
         onExportPdf={handleExportPdf}
         onExportTxt={handleExportTxt}
+        onExportJson={handleExportJson}
       />
 
       <SettingsModal

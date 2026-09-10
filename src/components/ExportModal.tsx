@@ -7,6 +7,7 @@ interface ExportModalProps {
   onExportMd: () => void;
   onExportPdf: () => void;
   onExportTxt: () => void;
+  onExportJson?: () => void;
 }
 
 export function ExportModal({
@@ -16,6 +17,7 @@ export function ExportModal({
   onExportMd,
   onExportPdf,
   onExportTxt,
+  onExportJson,
 }: ExportModalProps) {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -90,6 +92,23 @@ export function ExportModal({
               </div>
               <span className="export-action-label">내보내기 ➔</span>
             </div>
+
+            {onExportJson && (
+              <div
+                className="export-card"
+                onClick={() => {
+                  onExportJson();
+                  onClose();
+                }}
+              >
+                <span className="export-icon">💾</span>
+                <div className="export-info">
+                  <h3>JSON 데이터 (.json)</h3>
+                  <p>문서 메타데이터와 노트 구조가 포함된 JSON 파일로 저장합니다.</p>
+                </div>
+                <span className="export-action-label">내보내기 ➔</span>
+              </div>
+            )}
           </div>
         </div>
 

@@ -28,8 +28,12 @@ export async function readDirRecursive(dirPath: string): Promise<WorkspaceFile[]
     const result: WorkspaceFile[] = [];
 
     for (const entry of entries) {
-      if (!entry.name) continue;
-      const fullPath = `${dirPath}\\${entry.name}`;
+      const sep = dirPath.endsWith("/") || dirPath.endsWith("\\")
+        ? ""
+        : dirPath.includes("/") && !dirPath.includes("\\")
+          ? "/"
+          : "\\";
+      const fullPath = `${dirPath}${sep}${entry.name}`;
 
       if (entry.isDirectory) {
         const children = await readDirRecursive(fullPath);

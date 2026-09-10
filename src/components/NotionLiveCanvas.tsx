@@ -72,42 +72,89 @@ export function parseMarkdownToBlocks(md: string): NotionBlock[] {
   }
 
   const lines = md.split("\n");
-  return lines.map((line, idx) => {
-    const id = `b-${idx}-${Date.now()}`;
+  const blocks: NotionBlock[] = [];
+  let i = 0;
+
+  const isTableRow = (str: string) => {
+    const trimmed = str.trim();
+    return trimmed.startsWith("|");
+  };
+
+  const isTableSeparator = (str: string) => {
+    const trimmed = str.trim();
+    return /^\|(\s*:?-+:?\s*\|)+\s*$/.test(trimmed);
+  };
+
+  const parseTableRow = (str: string): string[] => {
+    let trimmed = str.trim();
+    if (trimmed.startsWith("|")) trimmed = trimmed.slice(1);
+    if (trimmed.endsWith("|")) trimmed = trimmed.slice(0, -1);
+    return trimmed.split("|").map((cell) => cell.trim());
+  };
+
+  while (i < lines.length) {
+    const line = lines[i];
+    const id = `b-${i}-${Date.now()}`;
+
+    // 1. 표(Table) 연속 라인 파싱
+    if (isTableRow(line)) {
+      const tableRows: string[][] = [];
+      const startIdx = i;
+      while (i < lines.length && isTableRow(lines[i])) {
+        const curLine = lines[i];
+        if (!isTableSeparator(curLine)) {
+          const cells = parseTableRow(curLine);
+          if (cells.length > 0) {
+            tableRows.push(cells);
+          }
+        }
+        i++;
+      }
+
+      const validRows = tableRows.length > 0
+        ? tableRows
+        : [
+            ["구분", "내용", "비고"],
+            ["항목 1", "데이터 A", "완료"],
+          ];
+
+      blocks.push({
+        id: `b-${startIdx}-${Date.now()}`,
+        type: "table",
+        content: validRows.map((r) => r.join(" | ")).join("\n"),
+        tableData: validRows,
+      });
+      continue;
+    }
+
+    // 2. 단일 라인 블록 파싱
+    i++;
+
     if (line.startsWith("# ")) {
-      return { id, type: "h1", content: line.slice(2) };
-    }
-    if (line.startsWith("## ")) {
-      return { id, type: "h2", content: line.slice(3) };
-    }
-    if (line.startsWith("### ")) {
-      return { id, type: "h3", content: line.slice(4) };
-    }
-    if (line.startsWith("- [ ] ")) {
-      return { id, type: "todo", content: line.slice(6), checked: false };
-    }
-    if (line.startsWith("- [x] ") || line.startsWith("- [X] ")) {
-      return { id, type: "todo", content: line.slice(6), checked: true };
-    }
-    if (line.startsWith("- ") || line.startsWith("* ")) {
-      return { id, type: "ul", content: line.slice(2) };
-    }
-    if (/^\d+\.\s/.test(line)) {
-      return { id, type: "ol", content: line.replace(/^\d+\.\s/, "") };
-    }
-    if (line.startsWith("> ")) {
-      return { id, type: "quote", content: line.slice(2) };
-    }
-    if (line.startsWith("$$") || line.startsWith("```math")) {
-      return { id, type: "math", content: line.replace(/\$\$/g, "").trim() || "E = mc^2" };
-    }
-    if (line.startsWith("[chart]") || line.startsWith("```chart")) {
+      blocks.push({ id, type: "h1", content: line.slice(2) });
+    } else if (line.startsWith("## ")) {
+      blocks.push({ id, type: "h2", content: line.slice(3) });
+    } else if (line.startsWith("### ")) {
+      blocks.push({ id, type: "h3", content: line.slice(4) });
+    } else if (line.startsWith("- [ ] ")) {
+      blocks.push({ id, type: "todo", content: line.slice(6), checked: false });
+    } else if (line.startsWith("- [x] ") || line.startsWith("- [X] ")) {
+      blocks.push({ id, type: "todo", content: line.slice(6), checked: true });
+    } else if (line.startsWith("- ") || line.startsWith("* ")) {
+      blocks.push({ id, type: "ul", content: line.slice(2) });
+    } else if (/^\d+\.\s/.test(line)) {
+      blocks.push({ id, type: "ol", content: line.replace(/^\d+\.\s/, "") });
+    } else if (line.startsWith("> ")) {
+      blocks.push({ id, type: "quote", content: line.slice(2) });
+    } else if (line.startsWith("$$") || line.startsWith("```math")) {
+      blocks.push({ id, type: "math", content: line.replace(/\$\$/g, "").trim() || "E = mc^2" });
+    } else if (line.startsWith("[chart]") || line.startsWith("```chart")) {
       try {
         const jsonStr = line.replace(/\[chart\]\s*/, "").trim();
         const parsed = JSON.parse(jsonStr);
-        return { id, type: "chart", content: jsonStr, chartConfig: parsed };
+        blocks.push({ id, type: "chart", content: jsonStr, chartConfig: parsed });
       } catch {
-        return {
+        blocks.push({
           id,
           type: "chart",
           content: line,
@@ -121,23 +168,14 @@ export function parseMarkdownToBlocks(md: string): NotionBlock[] {
             stepSize: 20,
             colorTheme: "coral",
           },
-        };
+        });
       }
+    } else {
+      blocks.push({ id, type: "p", content: line });
     }
-    if (line.startsWith("|")) {
-      return {
-        id,
-        type: "table",
-        content: line,
-        tableData: [
-          ["구분", "내용", "비고"],
-          ["항목 1", "데이터 A", "완료"],
-          ["항목 2", "데이터 B", "진행중"],
-        ],
-      };
-    }
-    return { id, type: "p", content: line };
-  });
+  }
+
+  return blocks.length > 0 ? blocks : [{ id: "b-1", type: "p", content: "" }];
 }
 
 export function serializeBlocksToMarkdown(blocks: NotionBlock[]): string {
@@ -168,10 +206,26 @@ export function serializeBlocksToMarkdown(blocks: NotionBlock[]): string {
           return `$$ ${b.content} $$`;
         case "chart":
           return `[chart] ${b.chartConfig ? JSON.stringify(b.chartConfig) : b.content}`;
-        case "table":
-          return b.tableData
-            ? b.tableData.map((row) => `| ${row.join(" | ")} |`).join("\n")
-            : `| ${b.content} |`;
+        case "table": {
+          if (!b.tableData || b.tableData.length === 0) {
+            return b.content ? `| ${b.content} |` : "";
+          }
+          const colCount = Math.max(...b.tableData.map((row) => row.length), 1);
+          const header = b.tableData[0] || [];
+          const paddedHeader = Array.from({ length: colCount }, (_, idx) => header[idx] ?? "");
+          const separator = Array.from({ length: colCount }, () => "---");
+          const bodyRows = b.tableData.slice(1);
+
+          const lines = [
+            `| ${paddedHeader.join(" | ")} |`,
+            `| ${separator.join(" | ")} |`,
+            ...bodyRows.map((row) => {
+              const paddedRow = Array.from({ length: colCount }, (_, idx) => row[idx] ?? "");
+              return `| ${paddedRow.join(" | ")} |`;
+            }),
+          ];
+          return lines.join("\n");
+        }
         default:
           return b.content;
       }
