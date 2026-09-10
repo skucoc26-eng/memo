@@ -37,7 +37,7 @@ export function MarkdownEditor({
     <section className="editor-pane">
       {/* 노션 에디터 상단 헤더 */}
       <div className="editor-heading">
-        <div>
+        <div className="editor-heading-title">
           <span className="eyebrow">NOTION WORKSPACE</span>
           <h2>필기 노트</h2>
         </div>
@@ -65,7 +65,7 @@ export function MarkdownEditor({
           )}
 
           {onQuickExport ? (
-            <div style={{ display: "inline-flex", gap: "2px" }}>
+            <div className="export-btn-group">
               <button
                 className="action-pill-btn export-btn"
                 onClick={() => onQuickExport(saveFormat)}
@@ -76,7 +76,7 @@ export function MarkdownEditor({
               </button>
               {onExportNote && (
                 <button
-                  className="action-pill-btn"
+                  className="action-pill-btn export-menu-btn"
                   onClick={onExportNote}
                   type="button"
                   title="PDF 포함 전체 내보내기 메뉴 열기"
@@ -131,11 +131,12 @@ export function MarkdownEditor({
           </button>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <label style={{ fontSize: "12px", opacity: 0.8 }}>저장 포맷:</label>
+        <div className="format-selector-group">
+          <label className="format-label">저장 포맷:</label>
           <select
             value={saveFormat}
             onChange={(e) => onChangeSaveFormat(e.target.value as "md" | "txt" | "json")}
+            className="format-select"
             style={{
               padding: "3px 8px",
               borderRadius: "4px",

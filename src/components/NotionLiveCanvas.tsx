@@ -272,6 +272,18 @@ export function NotionLiveCanvas({
 
   const isInternalUpdate = useRef(false);
   const blockInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const slashMenuRef = useRef<HTMLDivElement | null>(null);
+
+  // 슬래시 메뉴 키보드 화살표 이동 시 선택된 항목으로 자동 스크롤
+  useEffect(() => {
+    if (!slashMenu.open) return;
+    const selectedItem = slashMenuRef.current?.querySelector<HTMLButtonElement>(
+      ".slash-menu-item.selected",
+    );
+    if (selectedItem) {
+      selectedItem.scrollIntoView({ block: "nearest" });
+    }
+  }, [slashMenu.filterIndex, slashMenu.open]);
 
   useEffect(() => {
     if (isInternalUpdate.current) {
@@ -690,7 +702,7 @@ export function NotionLiveCanvas({
 
               {/* 노션 슬래시 ( / ) 팝업 메뉴 */}
               {slashMenu.open && slashMenu.blockId === block.id && (
-                <div className="notion-slash-menu">
+                <div className="notion-slash-menu" ref={slashMenuRef}>
                   <div className="slash-menu-title">기본 & 스마트 팝업 블록</div>
                   <div className="slash-menu-list">
                     {SLASH_MENU_ITEMS.map((item, menuIdx) => (

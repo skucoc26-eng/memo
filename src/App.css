@@ -49,6 +49,7 @@ body {
   background: var(--canvas);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
+  word-break: keep-all;
 }
 
 button, input, select, textarea {
@@ -632,8 +633,17 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18px 24px 14px;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 24px 12px;
   z-index: 10;
+}
+
+.editor-heading-title {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-width: max-content;
 }
 
 .editor-heading h2 {
@@ -641,13 +651,23 @@ button {
   font-weight: 800;
   letter-spacing: -0.6px;
   margin-top: 2px;
+  white-space: nowrap;
 }
 
 
 .save-controls {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+.export-btn-group {
+  display: inline-flex;
+  gap: 2px;
+  flex-shrink: 0;
 }
 
 .save-controls select {
@@ -670,6 +690,9 @@ button {
   font-weight: 700;
   box-shadow: 0 4px 14px var(--coral-glow);
   transition: all 0.2s ease;
+  white-space: nowrap;
+  flex-shrink: 0;
+  word-break: keep-all;
 }
 
 .save-button:hover {
@@ -682,10 +705,12 @@ button {
   display: flex;
   align-items: center;
   gap: 12px;
+  row-gap: 8px;
   padding: 8px 24px;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   background: rgba(0, 0, 0, 0.015);
+  flex-wrap: wrap;
 }
 
 .dark-mode .editor-toolbar {
@@ -698,6 +723,7 @@ button {
   background: rgba(0, 0, 0, 0.05);
   padding: 3px;
   border-radius: 8px;
+  flex-shrink: 0;
 }
 
 .dark-mode .mode-toggle-group {
@@ -711,6 +737,9 @@ button {
   border-radius: 6px;
   color: var(--muted);
   transition: all 0.15s;
+  white-space: nowrap;
+  flex-shrink: 0;
+  word-break: keep-all;
 }
 
 .mode-btn.active {
@@ -720,10 +749,33 @@ button {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
+.format-selector-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.format-label {
+  font-size: 12px;
+  opacity: 0.8;
+  white-space: nowrap;
+  flex-shrink: 0;
+  word-break: keep-all;
+}
+
+.format-select {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .toolbar-hint {
   font-size: 11px;
   color: var(--muted);
   margin-left: auto;
+  white-space: nowrap;
+  flex-shrink: 0;
+  word-break: keep-all;
 }
 
 .toolbar-hint b {
@@ -732,6 +784,7 @@ button {
   padding: 2px 6px;
   border-radius: 4px;
   font-family: 'JetBrains Mono', monospace;
+  white-space: nowrap;
 }
 
 /* Single Notion Block Canvas */
@@ -969,9 +1022,12 @@ button {
   color: var(--ink);
   border: 1px solid var(--line);
   transition: all 0.2s ease;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  word-break: keep-all;
 }
 .dark-mode .action-pill-btn {
   background: rgba(255, 255, 255, 0.06);
