@@ -38,6 +38,8 @@ export function PdfViewer({ file, tab, update, onInsertPinForPage }: PdfViewerPr
     const renderedMap = new Map<number, boolean>();
     const renderTaskMap = new Map<number, any>();
 
+    const pageDimensionMap = new Map<number, { width: number; height: number }>();
+
     void (async () => {
       try {
         const pdfjs = await import("pdfjs-dist");
@@ -62,6 +64,7 @@ export function PdfViewer({ file, tab, update, onInsertPinForPage }: PdfViewerPr
         const firstViewport = firstPage.getViewport({ scale: tab.scale });
         const defaultWidth = firstViewport.width;
         const defaultHeight = firstViewport.height;
+        pageDimensionMap.set(1, { width: defaultWidth, height: defaultHeight });
 
         // 모든 페이지의 경량 플레이스홀더 래퍼를 즉시 생성 (스크롤바 및 offsetTop 즉시 확보)
         const wrappers: HTMLElement[] = [];
@@ -101,6 +104,12 @@ export function PdfViewer({ file, tab, update, onInsertPinForPage }: PdfViewerPr
             if (stopped) return;
 
             const viewport = page.getViewport({ scale: tab.scale });
+            pageDimensionMap.set(pageNum, { width: viewport.width, height: viewport.height });
+
+            // 개별 페이지의 실제 규격으로 wrapper 크기 자동 보정
+            wrapper.style.width = `${viewport.width}px`;
+            wrapper.style.minHeight = `${viewport.height}px`;
+
             const canvas = document.createElement("canvas");
             const context = canvas.getContext("2d");
             if (!context) return;
@@ -140,6 +149,14 @@ export function PdfViewer({ file, tab, update, onInsertPinForPage }: PdfViewerPr
           if (renderedMap.get(pageNum)) {
             renderedMap.delete(pageNum);
             wrapper.replaceChildren();
+
+            // 실제 측정된 페이지 크기 유지 (스크롤 점프 방지)
+            const dim = pageDimensionMap.get(pageNum);
+            if (dim) {
+              wrapper.style.width = `${dim.width}px`;
+              wrapper.style.minHeight = `${dim.height}px`;
+            }
+
             const placeholder = document.createElement("div");
             placeholder.className = "pdf-page-placeholder";
             placeholder.style.color = "#888888";

@@ -7,6 +7,7 @@ interface MarkdownEditorProps {
   onSave: () => void;
   saveFormat: "md" | "txt" | "json";
   onChangeSaveFormat: (format: "md" | "txt" | "json") => void;
+  onQuickExport?: (format: "md" | "txt" | "json") => void;
   activeDocName: string;
   activePdfPage?: number;
   onInsertPagePin?: () => void;
@@ -22,6 +23,7 @@ export function MarkdownEditor({
   onSave,
   saveFormat,
   onChangeSaveFormat,
+  onQuickExport,
   activePdfPage,
   onInsertPagePin,
   onOpenTemplates,
@@ -37,16 +39,20 @@ export function MarkdownEditor({
         if (e.key.toLowerCase() === "s") {
           e.preventDefault();
           onSave();
-        } else if (e.key.toLowerCase() === "e" && onExportNote) {
+        } else if (e.key.toLowerCase() === "e") {
           e.preventDefault();
-          onExportNote();
+          if (onQuickExport) {
+            onQuickExport(saveFormat);
+          } else if (onExportNote) {
+            onExportNote();
+          }
         }
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onSave, onExportNote]);
+  }, [onSave, onExportNote, onQuickExport, saveFormat]);
 
   return (
     <section className="editor-pane">
@@ -79,15 +85,39 @@ export function MarkdownEditor({
             </button>
           )}
 
-          {onExportNote && (
-            <button
-              className="action-pill-btn export-btn"
-              onClick={onExportNote}
-              type="button"
-              title="외부 파일로 내보내기 (.md / .pdf / .txt) (Ctrl+E)"
-            >
-              📄 내보내기...
-            </button>
+          {onQuickExport ? (
+            <div style={{ display: "inline-flex", gap: "2px" }}>
+              <button
+                className="action-pill-btn export-btn"
+                onClick={() => onQuickExport(saveFormat)}
+                type="button"
+                title={`선택된 .${saveFormat} 파일로 바로 내보내기 (Ctrl+E)`}
+              >
+                📄 .{saveFormat.toUpperCase()} 내보내기
+              </button>
+              {onExportNote && (
+                <button
+                  className="action-pill-btn"
+                  onClick={onExportNote}
+                  type="button"
+                  title="PDF 포함 전체 내보내기 메뉴 열기"
+                  style={{ padding: "4px 7px" }}
+                >
+                  ▾
+                </button>
+              )}
+            </div>
+          ) : (
+            onExportNote && (
+              <button
+                className="action-pill-btn export-btn"
+                onClick={onExportNote}
+                type="button"
+                title="외부 파일로 내보내기 (Ctrl+E)"
+              >
+                📄 내보내기...
+              </button>
+            )
           )}
 
           <button

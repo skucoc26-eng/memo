@@ -229,9 +229,9 @@ export default function MultiTabWorkspace() {
     });
   }, [activeId]);
 
-  const handleInsertPagePin = useCallback(() => {
+  const handleInsertPagePin = useCallback((targetPage?: number) => {
     if (!active) return;
-    const pageNum = active.page || 1;
+    const pageNum = typeof targetPage === "number" ? targetPage : (active.page || 1);
     const pinText = `\n📌 PDF ${pageNum}p 이동`;
     setNotes((current) => ({
       ...current,
@@ -354,6 +354,16 @@ export default function MultiTabWorkspace() {
       alert("JSON 데이터 파일로 내보내기가 완료되었습니다!");
     }
   };
+
+  // 선택된 포맷(MD/TXT/JSON)으로 즉시 파일 내보내기
+  const handleExportByFormat = useCallback(
+    async (format: "md" | "txt" | "json" = saveFormat) => {
+      if (format === "md") await handleExportMd();
+      else if (format === "txt") await handleExportTxt();
+      else if (format === "json") await handleExportJson();
+    },
+    [saveFormat, active, notes],
+  );
 
   const handleDocScroll = (e: React.UIEvent<HTMLDivElement>) => {
     if (!settings.syncScroll || isSyncingScrollRef.current) return;
@@ -734,6 +744,7 @@ export default function MultiTabWorkspace() {
                         file={active.file}
                         tab={active}
                         update={update}
+                        onInsertPinForPage={handleInsertPagePin}
                       />
                     )}
                     {active.file && active.type === "HWP" && (
@@ -776,6 +787,7 @@ export default function MultiTabWorkspace() {
                     onSave={handleSaveNote}
                     saveFormat={saveFormat}
                     onChangeSaveFormat={setSaveFormat}
+                    onQuickExport={handleExportByFormat}
                     activeDocName={active.name}
                     activePdfPage={active.type === "PDF" ? active.page : undefined}
                     onInsertPagePin={handleInsertPagePin}
